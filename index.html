@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Термінал підказок</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --bg-3: #0b1120;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --border-color: rgba(255, 255, 255, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px;
+      background: linear-gradient(-45deg, var(--bg-1), var(--bg-2), var(--bg-3), #172554);
+      background-size: 300% 300%;
+      animation: gradientFlow 10s ease infinite;
+      transition: background 0.6s ease;
+    }
+
+    /* Стан помилки (анімований червоний) */
+    body.state-error {
+      background: linear-gradient(-45deg, #450a0a, #991b1b, #7f1d1d, #dc2626);
+      background-size: 300% 300%;
+      animation: gradientFlow 3s ease infinite;
+    }
+
+    /* Стан успіху (анімований зелений) */
+    body.state-success {
+      background: linear-gradient(-45deg, #052e16, #15803d, #065f46, #10b981);
+      background-size: 300% 300%;
+      animation: gradientFlow 4s ease infinite;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 12px;
+    }
+
+    /* Верхній блок вводу */
+    .input-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .code-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .code-input {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-align: center;
+      color: #ffffff;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .code-input::placeholder {
+      letter-spacing: normal;
+      font-size: 16px;
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    .code-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Нижній блок опису */
+    .result-card {
+      min-height: 180px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color 0.4s ease, transform 0.3s ease;
+    }
+
+    /* Поки код не введено — блок просто пустий */
+    .result-card.is-empty .result-content {
+      display: none;
+    }
+
+    .result-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .state-success .result-badge {
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.3);
+    }
+
+    .state-error .result-badge {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(252, 165, 165, 0.3);
+    }
+
+    .result-text {
+      font-size: 18px;
+      line-height: 1.55;
+      color: #f8fafc;
+      white-space: pre-line;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Анімація тремтіння при помилці */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- Верхній блок: ввод коду -->
+    <section class="input-card" id="inputCard">
+      <div class="title">Введіть код із записки</div>
+      <form class="code-form" id="codeForm" autocomplete="off">
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="codeInput"
+          class="code-input"
+          placeholder="••••••"
+          maxlength="12"
+          required
+        />
+        <button type="submit" class="submit-btn">Перевірити код</button>
+      </form>
+    </section>
+
+    <!-- Нижній блок: опис / підказка (спочатку порожній) -->
+    <section class="result-card is-empty" id="resultCard">
+      <div class="result-content" id="resultContent">
+        <span class="result-badge" id="resultBadge"></span>
+        <p class="result-text" id="resultText"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==========================================
+    // БАЗА КОДІВ ТА ПІДКАЗОК (редагувати тут)
+    // ==========================================
+    const HINTS = {
+      "825567": "В залі щось з батареями...",
+      "001323": "Де це ти маєш спати?",
+      "925473": "Подай показники газу.",
+      "3677786": "Ти любиш його грабувати будучи в мене, а можливо на ньому щось є?",
+      "12123232": "Мікрохвилі заполонили кімнату...",
+      "12345699": "Я часто перед ним сиджу, ніби там цілий світ."
+    };
+
+    const form = document.getElementById("codeForm");
+    const input = document.getElementById("codeInput");
+    const inputCard = document.getElementById("inputCard");
+    const resultCard = document.getElementById("resultCard");
+    const resultBadge = document.getElementById("resultBadge");
+    const resultText = document.getElementById("resultText");
+
+    // Синтезатор звуку в стилі досягнення Steam (Web Audio API)
+    function playAchievementSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      // Кристалічний висхідний акорд (F#5 -> A5 -> C#6 -> E6)
+      const notes = [
+        { freq: 739.99, time: 0.00, duration: 0.45 },
+        { freq: 880.00, time: 0.07, duration: 0.45 },
+        { freq: 1108.73, time: 0.14, duration: 0.55 },
+        { freq: 1318.51, time: 0.21, duration: 0.85 }
+      ];
+
+      notes.forEach(note => {
+        const osc = ctx.createOscillator();
+        const subOsc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(note.freq, now + note.time);
+
+        // Додаємо легкий обертон для "скляного" дзвону Steam
+        subOsc.type = "triangle";
+        subOsc.frequency.setValueAtTime(note.freq * 2, now + note.time);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.06, now + note.time);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + note.time + note.duration * 0.6);
+
+        gain.gain.setValueAtTime(0.0001, now + note.time);
+        gain.gain.linearRampToValueAtTime(0.18, now + note.time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + note.time + note.duration);
+
+        osc.connect(gain);
+        subOsc.connect(subGain);
+        subGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + note.time);
+        subOsc.start(now + note.time);
+        osc.stop(now + note.time + note.duration);
+        subOsc.stop(now + note.time + note.duration);
+      });
+    }
+
+    // Легкий глухий звук помилки
+    function playErrorSound() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.linearRampToValueAtTime(95, now + 0.25);
+
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = input.value.trim();
+      if (!code) return;
+
+      // Показуємо блок результату
+      resultCard.classList.remove("is-empty");
+
+      // Скидаємо анімацію тексту для повторного тригера
+      resultText.style.animation = "none";
+      void resultText.offsetWidth;
+      resultText.style.animation = "";
+
+      if (Object.prototype.hasOwnProperty.call(HINTS, code)) {
+        // ВІРНИЙ КОД
+        document.body.classList.remove("state-error");
+        document.body.classList.add("state-success");
+
+        resultBadge.textContent = "• Підказка відкрита!";
+        resultText.textContent = HINTS[code];
+
+        playAchievementSound();
+        if (navigator.vibrate) navigator.vibrate([40, 50, 80]);
+
+        input.value = "";
+        input.blur();
+      } else {
+        // НЕВІРНИЙ КОД
+        document.body.classList.remove("state-success");
+        document.body.classList.add("state-error");
+
+        resultBadge.textContent = "Помилка доступу";
+        resultText.textContent = `Код «${code}» невірний. Зараз дам в лоба!`;
+
+        playErrorSound();
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+
+        // Анімація тремтіння картки вводу
+        inputCard.classList.remove("shake");
+        void inputCard.offsetWidth;
+        inputCard.classList.add("shake");
+
+        input.select();
+      }
+    });
+  </script>
+</body>
+</html>
